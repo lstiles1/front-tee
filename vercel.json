@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/ai-image-proxy/:path*",
+      "destination": "https://generated.aiartlab.app/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

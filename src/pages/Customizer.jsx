@@ -18,7 +18,7 @@ const blobToDataUrl = (blob) => new Promise((resolve, reject) => {
 });
 
 const imageUrlToDataUrl = async (imageUrl) => {
-  const candidates = [imageUrl];
+  const candidates = [];
 
   try {
     const parsed = new URL(imageUrl);
@@ -28,6 +28,8 @@ const imageUrlToDataUrl = async (imageUrl) => {
   } catch {
     // Keep the original URL if it cannot be parsed.
   }
+
+  candidates.push(imageUrl);
 
   let lastError;
   for (const candidate of candidates) {
