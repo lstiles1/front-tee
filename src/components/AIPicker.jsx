@@ -17,6 +17,11 @@ const AIPicker = ({ prompt, setPrompt, generatingImg, handleSubmit }) => {
         className="aipicker-textarea resize-none"
         disabled={generatingImg}
       />
+      {generatingImg && (
+        <div className="aipicker-warning" role="status" aria-live="polite">
+          Image generation can take 30–40 seconds. Please wait until it finishes.
+        </div>
+      )}
       <div className="flex flex-wrap gap-2 mt-3">
         {generatingImg ? (
           <div className="flex items-center gap-2 w-full">

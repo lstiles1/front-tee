@@ -1,8 +1,8 @@
 {
   "rewrites": [
     {
-      "source": "/ai-image-proxy/:path*",
-      "destination": "https://generated.aiartlab.app/:path*"
+      "source": "/ai-image-proxy",
+      "destination": "/api/ai-image"
     },
     {
       "source": "/(.*)",

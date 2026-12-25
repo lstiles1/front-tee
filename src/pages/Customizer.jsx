@@ -22,8 +22,11 @@ const imageUrlToDataUrl = async (imageUrl) => {
 
   try {
     const parsed = new URL(imageUrl);
-    if (parsed.hostname === 'generated.aiartlab.app') {
-      candidates.push(`/ai-image-proxy${parsed.pathname}${parsed.search}`);
+    if (
+      parsed.hostname === 'prlabsapi.com' ||
+      parsed.hostname === 'storage-prlabs.s3.eu-north-1.amazonaws.com'
+    ) {
+      candidates.push(`/ai-image-proxy?url=${encodeURIComponent(imageUrl)}`);
     }
   } catch {
     // Keep the original URL if it cannot be parsed.
@@ -99,19 +102,21 @@ const Customizer = () => {
       setGeneratingImg(true);
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 70000);
+      const timeoutId = setTimeout(() => controller.abort(), 90000);
 
-      const params = new URLSearchParams({
-        prompt: prompt.trim(),
-        batch_size: '1',
-      });
-
-      const response = await fetch(`https://text-to-image7.p.rapidapi.com/?${params.toString()}`, {
-        method: 'GET',
+      const response = await fetch('https://chatgpt-42.p.rapidapi.com/texttoimage3', {
+        method: 'POST',
         headers: {
+          'Content-Type': 'application/json',
           'x-rapidapi-key': 'b97671c5fcmsh841af94efe540cep12c36ajsn6daeb8f681b7',
-          'x-rapidapi-host': 'text-to-image7.p.rapidapi.com',
+          'x-rapidapi-host': 'chatgpt-42.p.rapidapi.com',
         },
+        body: JSON.stringify({
+          text: prompt.trim(),
+          width: 512,
+          height: 512,
+          steps: 1,
+        }),
         signal: controller.signal,
       });
 
@@ -134,7 +139,7 @@ const Customizer = () => {
       }
 
       const generated = data?.data?.[0];
-      const imageUrl = generated?.url;
+      const imageUrl = data?.generated_image || generated?.url;
       const imageBase64 = generated?.b64_json;
 
       if (imageBase64) {
