@@ -6,29 +6,35 @@ const AIPicker = ({ prompt, setPrompt, generatingImg, handleSubmit }) => {
   return (
     <div className="aipicker-container">
       <div className="mb-2">
-        <h3 className="text-sm font-semibold text-gray-800 mb-1">AI Design Generator</h3>
-        <p className="text-xs text-gray-600">Describe your design idea</p>
+        <h3 className="text-sm font-semibold text-gray-800 mb-1">Search Images</h3>
+        <p className="text-xs text-gray-600">Find a photo to apply to your shirt</p>
       </div>
       <textarea 
-        placeholder="e.g., 'A futuristic robot with neon lights' or 'Abstract geometric patterns in blue and purple'"
+        placeholder="e.g., 'red rose' or 'mountain landscape'"
         rows={5}
         value={prompt}
         onChange={(e) => setPrompt(e.target.value)}
         className="aipicker-textarea resize-none"
         disabled={generatingImg}
       />
-      {generatingImg && (
-        <div className="aipicker-warning" role="status" aria-live="polite">
-          Image generation can take 30–40 seconds. Please wait until it finishes.
-        </div>
-      )}
-      <div className="flex flex-wrap gap-2 mt-3">
+      <p className="text-[10px] leading-relaxed text-gray-500">
+        Photos from{' '}
+        <a
+          href="https://commons.wikimedia.org"
+          target="_blank"
+          rel="noreferrer"
+          className="underline"
+        >
+          Wikimedia Commons
+        </a>
+      </p>
+      <div className="flex flex-wrap gap-2 mt-1">
         {generatingImg ? (
           <div className="flex items-center gap-2 w-full">
             <div className="animate-spin rounded-full h-4 w-4 border-2 border-gray-300 border-t-gray-600"></div>
             <CustomButton 
               type="outline"
-              title="Generating..."
+              title="Searching..."
               customStyles="text-xs flex-1"
               disabled={true}
             />

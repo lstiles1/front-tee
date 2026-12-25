@@ -14,7 +14,7 @@ const Tab = ({ tab, isFilterTab, isActiveTab, handleClick }) => {
   const tabNames = {
     colorpicker: "Color Picker",
     filepicker: "Upload Image",
-    aipicker: "AI Generator",
+    aipicker: "Search Images",
     logoShirt: "Logo Shirt",
     stylishShirt: "Full Design"
   };

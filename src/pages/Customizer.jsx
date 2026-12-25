@@ -17,38 +17,49 @@ const blobToDataUrl = (blob) => new Promise((resolve, reject) => {
   fileReader.readAsDataURL(blob);
 });
 
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
+
 const imageUrlToDataUrl = async (imageUrl) => {
-  const candidates = [];
+  const imageResponse = await fetch(imageUrl);
+  if (!imageResponse.ok) {
+    throw new Error(`Failed to fetch image (${imageResponse.status})`);
+  }
+  const blob = await imageResponse.blob();
+  return blobToDataUrl(blob);
+};
 
-  try {
-    const parsed = new URL(imageUrl);
-    if (
-      parsed.hostname === 'prlabsapi.com' ||
-      parsed.hostname === 'storage-prlabs.s3.eu-north-1.amazonaws.com'
-    ) {
-      candidates.push(`/ai-image-proxy?url=${encodeURIComponent(imageUrl)}`);
-    }
-  } catch {
-    // Keep the original URL if it cannot be parsed.
+const searchWikimediaImage = async (query, signal) => {
+  const params = new URLSearchParams({
+    action: 'query',
+    generator: 'search',
+    gsrsearch: `${query} filetype:bitmap`,
+    gsrnamespace: '6',
+    gsrlimit: '8',
+    prop: 'imageinfo',
+    iiprop: 'url|mime',
+    iiurlwidth: '1024',
+    format: 'json',
+    origin: '*',
+  });
+
+  const response = await fetch(`https://commons.wikimedia.org/w/api.php?${params.toString()}`, {
+    signal,
+  });
+  const data = await response.json();
+
+  if (!response.ok || data?.error?.info) {
+    throw new Error(data?.error?.info || 'Image search failed. Please try again.');
   }
 
-  candidates.push(imageUrl);
-
-  let lastError;
-  for (const candidate of candidates) {
-    try {
-      const imageResponse = await fetch(candidate);
-      if (!imageResponse.ok) {
-        throw new Error(`Failed to fetch generated image (${imageResponse.status})`);
-      }
-      const blob = await imageResponse.blob();
-      return await blobToDataUrl(blob);
-    } catch (error) {
-      lastError = error;
+  const pages = Object.values(data?.query?.pages || {});
+  for (const page of pages) {
+    const info = page?.imageinfo?.[0];
+    if (info && ALLOWED_IMAGE_TYPES.has(info.mime) && (info.thumburl || info.url)) {
+      return info.thumburl || info.url;
     }
   }
 
-  throw lastError || new Error('Failed to load generated image');
+  throw new Error('No matching image found. Try a different search.');
 };
 
 const Customizer = () => {
@@ -94,77 +105,32 @@ const Customizer = () => {
 
   const handleSubmit = async (type) => {
     if (!prompt.trim()) {
-      alert("Please enter a prompt to generate your design");
+      alert("Please enter a search to find a design");
       return;
     }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
 
     try {
       setGeneratingImg(true);
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 90000);
-
-      const response = await fetch('https://chatgpt-42.p.rapidapi.com/texttoimage3', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-rapidapi-key': 'b97671c5fcmsh841af94efe540cep12c36ajsn6daeb8f681b7',
-          'x-rapidapi-host': 'chatgpt-42.p.rapidapi.com',
-        },
-        body: JSON.stringify({
-          text: prompt.trim(),
-          width: 512,
-          height: 512,
-          steps: 1,
-        }),
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        const errorMessage =
-          data?.message ||
-          data?.error?.message ||
-          (response.status === 429
-            ? 'Too many requests. Please wait a moment and try again.'
-            : 'Failed to generate image. Please try again.');
-        throw new Error(errorMessage);
-      }
-
-      if (data?.error?.message) {
-        throw new Error(data.error.message);
-      }
-
-      const generated = data?.data?.[0];
-      const imageUrl = data?.generated_image || generated?.url;
-      const imageBase64 = generated?.b64_json;
-
-      if (imageBase64) {
-        handleDecals(type, imageBase64.startsWith('data:') ? imageBase64 : `data:image/png;base64,${imageBase64}`);
-        setPrompt('');
-        return;
-      }
-
-      if (!imageUrl) {
-        throw new Error('No image was generated. Please try a different prompt.');
-      }
-
+      const imageUrl = await searchWikimediaImage(prompt.trim(), controller.signal);
       const dataUrl = await imageUrlToDataUrl(imageUrl);
+
       handleDecals(type, dataUrl);
       setPrompt('');
     } catch (error) {
-      console.error('AI generation error:', error);
+      console.error('Image search error:', error);
 
       let userMessage = error.message;
       if (error.name === 'AbortError') {
-        userMessage = 'Request timed out. The AI service may be slow to respond. Please try again.';
+        userMessage = 'Image search timed out. Please try again.';
       }
 
       alert(userMessage || 'An error occurred. Please try again.');
     } finally {
+      clearTimeout(timeoutId);
       setGeneratingImg(false);
       setActiveEditorTab("");
     }
