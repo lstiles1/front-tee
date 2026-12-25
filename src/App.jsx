@@ -21,7 +21,7 @@ const ColorCycler = () => {
       '#2563EB', // Blue
       '#16A34A', // Green
       '#EA580C', // Orange
-      '#0F172A', // Charcoal
+      '#38BDF8', // Sky
       '#F59E0B', // Gold
     ];
 
