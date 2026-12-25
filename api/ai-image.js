@@ -1,6 +1,7 @@
 const ALLOWED_IMAGE_HOSTS = new Set([
   'prlabsapi.com',
   'storage-prlabs.s3.eu-north-1.amazonaws.com',
+  'generated.aiartlab.app',
 ])
 
 const isAllowedImageUrl = (imageUrl) => {

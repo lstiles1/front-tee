@@ -2,7 +2,7 @@ import { proxy } from 'valtio';
 
 const state = proxy({
   intro: true,
-  color: '#6F7CE8', // Purple-blue matching the gradient text
+  color: '#0F766E', // Deep teal
   isLogoTexture: false,
   isFullTexture: false,
   logoDecal: './threejs.png',

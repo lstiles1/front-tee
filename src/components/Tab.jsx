@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import state from '../store';
+import { isWikimediaSearch } from '../config/imageSource';
 
 const Tab = ({ tab, isFilterTab, isActiveTab, handleClick }) => {
   const snap = useSnapshot(state);
@@ -14,7 +15,7 @@ const Tab = ({ tab, isFilterTab, isActiveTab, handleClick }) => {
   const tabNames = {
     colorpicker: "Color Picker",
     filepicker: "Upload Image",
-    aipicker: "Search Images",
+    aipicker: isWikimediaSearch ? "Search Images" : "AI Generator",
     logoShirt: "Logo Shirt",
     stylishShirt: "Full Design"
   };

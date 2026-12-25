@@ -8,6 +8,7 @@ import { download } from '../assets';
 import { downloadCanvasToImage, reader } from '../config/helpers';
 import { EditorTabs, FilterTabs, DecalTypes } from '../config/constants';
 import { fadeAnimation, slideAnimation } from '../config/motion';
+import { IMAGE_SOURCE } from '../config/imageSource';
 import { AIPicker, ColorPicker, CustomButton, FilePicker, Tab } from '../components';
 
 const blobToDataUrl = (blob) => new Promise((resolve, reject) => {
@@ -20,12 +21,83 @@ const blobToDataUrl = (blob) => new Promise((resolve, reject) => {
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
 
 const imageUrlToDataUrl = async (imageUrl) => {
-  const imageResponse = await fetch(imageUrl);
-  if (!imageResponse.ok) {
-    throw new Error(`Failed to fetch image (${imageResponse.status})`);
+  const candidates = [];
+
+  try {
+    const parsed = new URL(imageUrl);
+    if (
+      parsed.hostname === 'generated.aiartlab.app' ||
+      parsed.hostname === 'prlabsapi.com' ||
+      parsed.hostname === 'storage-prlabs.s3.eu-north-1.amazonaws.com'
+    ) {
+      candidates.push(`/ai-image-proxy?url=${encodeURIComponent(imageUrl)}`);
+    }
+  } catch {
+    // Keep the original URL if it cannot be parsed.
   }
-  const blob = await imageResponse.blob();
-  return blobToDataUrl(blob);
+
+  candidates.push(imageUrl);
+
+  let lastError;
+  for (const candidate of candidates) {
+    try {
+      const imageResponse = await fetch(candidate);
+      if (!imageResponse.ok) {
+        throw new Error(`Failed to fetch image (${imageResponse.status})`);
+      }
+      const blob = await imageResponse.blob();
+      return blobToDataUrl(blob);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  throw lastError || new Error('Failed to load image');
+};
+
+const generateTextToImage = async (prompt, signal) => {
+  const params = new URLSearchParams({
+    prompt,
+    batch_size: '1',
+  });
+
+  const response = await fetch(`https://text-to-image7.p.rapidapi.com/?${params.toString()}`, {
+    method: 'GET',
+    headers: {
+      'x-rapidapi-key': 'b97671c5fcmsh841af94efe540cep12c36ajsn6daeb8f681b7',
+      'x-rapidapi-host': 'text-to-image7.p.rapidapi.com',
+    },
+    signal,
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const errorMessage =
+      data?.message ||
+      data?.error?.message ||
+      (response.status === 429
+        ? 'Too many requests. Please wait a moment and try again.'
+        : 'Failed to generate image. Please try again.');
+    throw new Error(errorMessage);
+  }
+
+  if (data?.error?.message) {
+    throw new Error(data.error.message);
+  }
+
+  const generated = data?.data?.[0];
+  if (generated?.b64_json) {
+    return generated.b64_json.startsWith('data:')
+      ? generated.b64_json
+      : `data:image/png;base64,${generated.b64_json}`;
+  }
+
+  if (!generated?.url) {
+    throw new Error('No image was generated. Please try a different prompt.');
+  }
+
+  return imageUrlToDataUrl(generated.url);
 };
 
 const searchWikimediaImage = async (query, signal) => {
@@ -105,18 +177,21 @@ const Customizer = () => {
 
   const handleSubmit = async (type) => {
     if (!prompt.trim()) {
-      alert("Please enter a search to find a design");
+      alert(IMAGE_SOURCE === 'text-to-image7'
+        ? "Please enter a prompt to generate your design"
+        : "Please enter a search to find a design");
       return;
     }
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 20000);
+    const timeoutId = setTimeout(() => controller.abort(), IMAGE_SOURCE === 'text-to-image7' ? 70000 : 20000);
 
     try {
       setGeneratingImg(true);
 
-      const imageUrl = await searchWikimediaImage(prompt.trim(), controller.signal);
-      const dataUrl = await imageUrlToDataUrl(imageUrl);
+      const dataUrl = IMAGE_SOURCE === 'text-to-image7'
+        ? await generateTextToImage(prompt.trim(), controller.signal)
+        : await imageUrlToDataUrl(await searchWikimediaImage(prompt.trim(), controller.signal));
 
       handleDecals(type, dataUrl);
       setPrompt('');
@@ -125,7 +200,9 @@ const Customizer = () => {
 
       let userMessage = error.message;
       if (error.name === 'AbortError') {
-        userMessage = 'Image search timed out. Please try again.';
+        userMessage = IMAGE_SOURCE === 'text-to-image7'
+          ? 'Request timed out. The AI service may be slow to respond. Please try again.'
+          : 'Image search timed out. Please try again.';
       }
 
       alert(userMessage || 'An error occurred. Please try again.');

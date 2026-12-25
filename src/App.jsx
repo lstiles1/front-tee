@@ -15,16 +15,14 @@ const ColorCycler = () => {
     if (!snap.intro || snap.userChangedColor) return;
 
     const colors = [
-      '#6F7CE8', // Purple-blue (gradient match)
-      '#667eea', // Purple
-      '#764ba2', // Purple-pink
-      '#f093fb', // Pink
-      '#4facfe', // Blue
-      '#00f2fe', // Cyan
-      '#43e97b', // Green
-      '#fa709a', // Pink-red
-      '#fee140', // Yellow
-      '#30cfd0', // Teal
+      '#0F766E', // Deep teal
+      '#D97706', // Amber
+      '#E11D48', // Rose
+      '#2563EB', // Blue
+      '#16A34A', // Green
+      '#EA580C', // Orange
+      '#0F172A', // Charcoal
+      '#F59E0B', // Gold
     ];
 
     let currentIndex = 0;
